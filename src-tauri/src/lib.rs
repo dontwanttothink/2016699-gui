@@ -23,7 +23,7 @@ enum Algorithm {
     Heap,
     HashHeap,
     Hash,
-    HashCandidateHeap,
+    CreditHeap,
 }
 
 #[derive(Serialize)]
@@ -89,7 +89,7 @@ async fn run_planner(
         Algorithm::Heap => "1",
         Algorithm::HashHeap => "2",
         Algorithm::Hash => "3",
-        Algorithm::HashCandidateHeap => "4",
+        Algorithm::CreditHeap => "4",
     };
     let mut args = vec![
         "--algorithm".to_string(),

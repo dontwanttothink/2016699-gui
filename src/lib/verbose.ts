@@ -9,7 +9,12 @@ export type ListSnapshot = {
 	nodes: number[];
 	edges: [number, number][];
 };
-export type HeapSnapshot = { kind: "heap"; ids: number[] };
+/** `credits` es `null` para el heap sin etiqueta, y la cantidad de créditos en el de algoritmo 4. */
+export type HeapSnapshot = {
+	kind: "heap";
+	credits: number | null;
+	ids: number[];
+};
 
 export type AvlNode = { courseId: number; index: number };
 export type AvlTree = {
@@ -34,34 +39,50 @@ export type Snapshot =
 export type VerboseOutput = { snapshots: Snapshot[]; semesters: number[][] };
 
 export type Structures = {
-	[K in Snapshot["kind"]]?: Extract<Snapshot, { kind: K }>;
-};
+	[K in Exclude<Snapshot["kind"], "heap">]?: Extract<Snapshot, { kind: K }>;
+} & { heaps: HeapSnapshot[] };
+
+/** Cada heap por cantidad de créditos es una estructura distinta. */
+function structureKey(snapshot: Snapshot): string {
+	return snapshot.kind === "heap" ? `heap:${snapshot.credits}` : snapshot.kind;
+}
 
 /**
- * Descarta los snapshots que no cambian su estructura respecto al anterior del
- * mismo tipo. Solo se comparan contra el mismo tipo porque el heap y el AVL se
- * intercalan, y una estructura que vuelve a un estado anterior sí es un paso.
+ * Descarta los snapshots que no cambian su estructura respecto al anterior de la
+ * misma estructura. Solo se comparan contra la misma estructura porque los heaps y el
+ * AVL se intercalan, y una estructura que vuelve a un estado anterior sí es un paso.
  */
 export function withoutRepeats(snapshots: Snapshot[]): Snapshot[] {
-	const latest = new Map<Snapshot["kind"], string>();
+	const latest = new Map<string, string>();
 	return snapshots.filter((snapshot) => {
+		const key = structureKey(snapshot);
 		const serialized = JSON.stringify(snapshot);
-		if (latest.get(snapshot.kind) === serialized) return false;
-		latest.set(snapshot.kind, serialized);
+		if (latest.get(key) === serialized) return false;
+		latest.set(key, serialized);
 		return true;
 	});
 }
 
 /** El estado más reciente de cada estructura hasta el paso dado, inclusive. */
 export function structuresAt(snapshots: Snapshot[], step: number): Structures {
-	const structures: Structures = {};
+	const structures: Structures = { heaps: [] };
+	const heaps = new Map<string, HeapSnapshot>();
 	for (const snapshot of snapshots.slice(0, step + 1)) {
-		Object.assign(structures, { [snapshot.kind]: snapshot });
+		if (snapshot.kind === "heap") {
+			heaps.set(structureKey(snapshot), snapshot);
+		} else {
+			Object.assign(structures, { [snapshot.kind]: snapshot });
+		}
 	}
+	structures.heaps = [...heaps.values()].sort(
+		(a, b) => (a.credits ?? -1) - (b.credits ?? -1),
+	);
 	return structures;
 }
 
 const BUCKET_LINE = /^(null|(-?\d+ )*)$/;
+
+const HEAP_HEADER = /^Estado del Heap(?: (\d+))?:$/;
 
 function readBuckets(
 	lines: string[],
@@ -82,12 +103,18 @@ export function parseVerbose(text: string): VerboseOutput {
 	let semesters: number[][] = [];
 
 	for (let i = 0; i < lines.length; i++) {
+		const heapHeader = HEAP_HEADER.exec(lines[i]);
+		if (heapHeader) {
+			const credits =
+				heapHeader[1] === undefined ? null : Number(heapHeader[1]);
+			snapshots.push(parseHeap(lines[++i], credits));
+			continue;
+		}
 		switch (lines[i]) {
 			case "Estado del plan (lista):":
 			case "Estado del plan (hash):":
 				snapshots.push(parseList(lines[++i], lines[++i]));
 				break;
-			case "Estado del Heap:":
 			case "Estado del Heap (hash):":
 				snapshots.push(parseHeap(lines[++i]));
 				break;
@@ -132,8 +159,11 @@ function parseList(edgesPayload: string, nodesPayload: string): ListSnapshot {
 	return { kind: "list", nodes, edges };
 }
 
-function parseHeap(payload: string): HeapSnapshot {
-	return { kind: "heap", ids: tokens(payload).map(Number) };
+function parseHeap(
+	payload: string,
+	credits: number | null = null,
+): HeapSnapshot {
+	return { kind: "heap", credits, ids: tokens(payload).map(Number) };
 }
 
 function parseAvl(payload: string): AvlSnapshot {

@@ -9,7 +9,7 @@ import {
 	listToDot,
 } from "#lib/structureDot.ts";
 import { onSnapshotsChange, readSnapshots } from "#lib/structuresWindow.ts";
-import { structuresAt } from "#lib/verbose.ts";
+import { type HeapSnapshot, structuresAt } from "#lib/verbose.ts";
 
 const STEP_ANIMATION_MS = 120;
 
@@ -23,11 +23,16 @@ onMount(() =>
 	}),
 );
 
+function heapTitle({ credits }: HeapSnapshot): string {
+	if (credits === null) return "Heap";
+	return `Heap de ${credits} ${credits === 1 ? "crédito" : "créditos"}`;
+}
+
 const panels = $derived.by(() => {
-	const { list, heap, avl, hashmap, hashset } = structuresAt(snapshots, step);
+	const { list, heaps, avl, hashmap, hashset } = structuresAt(snapshots, step);
 	return [
 		...(list ? [{ title: "Plan", body: listToDot(list) }] : []),
-		...(heap ? [{ title: "Heap", body: heapToDot(heap) }] : []),
+		...heaps.map((heap) => ({ title: heapTitle(heap), body: heapToDot(heap) })),
 		...(avl ? [{ title: "AVL de posiciones", body: avlToDot(avl) }] : []),
 		...(hashmap
 			? [{ title: "Tabla hash de posiciones", body: bucketsToDot(hashmap) }]

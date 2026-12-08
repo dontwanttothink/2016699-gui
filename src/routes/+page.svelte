@@ -175,12 +175,10 @@ function removeCourse(index: number) {
 					<span>Algoritmo</span>
 					<select bind:value={editor.algorithm}>
 						<option value="list">Lista</option>
-						<option value="heap">Montículo</option>
 						<option value="hash">Lista con hash</option>
-						<option value="hashCandidateHeap">
-							Lista con hash y montículo de candidatos
-						</option>
+						<option value="heap">Montículo</option>
 						<option value="hashHeap">Montículo con hash</option>
+						<option value="creditHeap">Montículos por créditos</option>
 					</select>
 				</label>
 			</div>

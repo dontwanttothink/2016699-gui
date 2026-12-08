@@ -2,7 +2,12 @@
 import { ChevronLeft, ChevronRight } from "@lucide/svelte";
 import { onMount } from "svelte";
 import Graphviz from "#components/Graphviz.svelte";
-import { avlToDot, heapToDot, listToDot } from "#lib/structureDot.ts";
+import {
+	avlToDot,
+	hashmapToDot,
+	heapToDot,
+	listToDot,
+} from "#lib/structureDot.ts";
 import { onSnapshotsChange, readSnapshots } from "#lib/structuresWindow.ts";
 import { structuresAt } from "#lib/verbose.ts";
 
@@ -19,11 +24,12 @@ onMount(() =>
 );
 
 const panels = $derived.by(() => {
-	const { list, heap, avl } = structuresAt(snapshots, step);
+	const { list, heap, avl, hashmap } = structuresAt(snapshots, step);
 	return [
-		...(list ? [{ title: "Plan (lista)", body: listToDot(list) }] : []),
+		...(list ? [{ title: "Plan", body: listToDot(list) }] : []),
 		...(heap ? [{ title: "Heap", body: heapToDot(heap) }] : []),
 		...(avl ? [{ title: "AVL de posiciones", body: avlToDot(avl) }] : []),
+		...(hashmap ? [{ title: "Tabla hash", body: hashmapToDot(hashmap) }] : []),
 	];
 });
 
@@ -92,13 +98,15 @@ function onKeydown(event: KeyboardEvent) {
 .panels {
 	flex: 1;
 	min-height: 0;
-	display: flex;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	grid-auto-rows: minmax(0, 1fr);
 	gap: 1rem;
 }
 
 .panel {
-	flex: 1;
 	min-width: 0;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;

@@ -17,10 +17,13 @@ const STRUCTURES_WINDOW: &str = "structures";
 const ACKNOWLEDGEMENTS_WINDOW: &str = "acknowledgements";
 
 #[derive(Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 enum Algorithm {
     List,
     Heap,
+    HashHeap,
+    Hash,
+    HashCandidateHeap,
 }
 
 #[derive(Serialize)]
@@ -84,6 +87,9 @@ async fn run_planner(
     let algorithm = match algorithm {
         Algorithm::List => "0",
         Algorithm::Heap => "1",
+        Algorithm::HashHeap => "2",
+        Algorithm::Hash => "3",
+        Algorithm::HashCandidateHeap => "4",
     };
     let mut args = vec![
         "--algorithm".to_string(),

@@ -1,12 +1,44 @@
 import type {
 	AvlSnapshot,
 	AvlTree,
+	HashMapSnapshot,
 	HeapSnapshot,
 	ListSnapshot,
 } from "#lib/verbose.ts";
 
 export function listToDot({ edges }: ListSnapshot): string {
 	return edges.map(([from, to]) => `${from} -> ${to};`).join("\n");
+}
+
+export function hashmapToDot({ buckets }: HashMapSnapshot): string {
+	if (buckets.length === 0) return "";
+
+	const columns = Math.ceil(Math.sqrt(buckets.length));
+	const lines = buckets.map((bucket, i) => {
+		const keys = bucket?.join(" ") ?? "";
+		return `b${i} [shape=box, label="${i}${keys === "" ? "" : `\\n${keys}`}"];`;
+	});
+
+	const rows: number[][] = [];
+	for (let i = 0; i < buckets.length; i += columns) {
+		const row: number[] = [];
+		for (let j = i; j < Math.min(i + columns, buckets.length); j++) {
+			row.push(j);
+		}
+		rows.push(row);
+	}
+
+	for (const row of rows) {
+		lines.push(`{rank=same; ${row.map((i) => `b${i};`).join(" ")}}`);
+		for (let k = 0; k + 1 < row.length; k++) {
+			lines.push(`b${row[k]} -> b${row[k + 1]} [style=invis];`);
+		}
+	}
+	for (let r = 0; r + 1 < rows.length; r++) {
+		lines.push(`b${rows[r][0]} -> b${rows[r + 1][0]} [style=invis];`);
+	}
+
+	return lines.join("\n");
 }
 
 /** El heap llega como arreglo; sus hijos están en 2i+1 y 2i+2. */

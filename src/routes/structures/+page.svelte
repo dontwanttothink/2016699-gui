@@ -4,7 +4,7 @@ import { onMount } from "svelte";
 import Graphviz from "#components/Graphviz.svelte";
 import {
 	avlToDot,
-	hashmapToDot,
+	bucketsToDot,
 	heapToDot,
 	listToDot,
 } from "#lib/structureDot.ts";
@@ -24,12 +24,17 @@ onMount(() =>
 );
 
 const panels = $derived.by(() => {
-	const { list, heap, avl, hashmap } = structuresAt(snapshots, step);
+	const { list, heap, avl, hashmap, hashset } = structuresAt(snapshots, step);
 	return [
 		...(list ? [{ title: "Plan", body: listToDot(list) }] : []),
 		...(heap ? [{ title: "Heap", body: heapToDot(heap) }] : []),
 		...(avl ? [{ title: "AVL de posiciones", body: avlToDot(avl) }] : []),
-		...(hashmap ? [{ title: "Tabla hash", body: hashmapToDot(hashmap) }] : []),
+		...(hashmap
+			? [{ title: "Tabla hash de posiciones", body: bucketsToDot(hashmap) }]
+			: []),
+		...(hashset
+			? [{ title: "Tabla hash de raíces", body: bucketsToDot(hashset) }]
+			: []),
 	];
 });
 
@@ -50,8 +55,11 @@ function onKeydown(event: KeyboardEvent) {
 		<p class="empty">No hay estructuras para mostrar.</p>
 	{:else}
 		<div class="panels">
-			{#each panels as panel (panel.title)}
-				<section class="panel">
+			{#each panels as panel, index (panel.title)}
+				<section
+					class="panel"
+					class:wide={index === 0 && panels.length % 2 === 1}
+				>
 					<h2>{panel.title}</h2>
 					<div class="canvas">
 						{#if panel.body === ""}
@@ -99,9 +107,13 @@ function onKeydown(event: KeyboardEvent) {
 	flex: 1;
 	min-height: 0;
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	grid-auto-rows: minmax(0, 1fr);
 	gap: 1rem;
+}
+
+.panel.wide {
+	grid-column: 1 / -1;
 }
 
 .panel {

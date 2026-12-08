@@ -1,16 +1,18 @@
 import type {
 	AvlSnapshot,
 	AvlTree,
-	HashMapSnapshot,
+	Buckets,
 	HeapSnapshot,
 	ListSnapshot,
 } from "#lib/verbose.ts";
 
-export function listToDot({ edges }: ListSnapshot): string {
-	return edges.map(([from, to]) => `${from} -> ${to};`).join("\n");
+export function listToDot({ nodes, edges }: ListSnapshot): string {
+	const declarations = nodes.map((id) => `${id};`);
+	const arcs = edges.map(([from, to]) => `${from} -> ${to};`);
+	return [...declarations, ...arcs].join("\n");
 }
 
-export function hashmapToDot({ buckets }: HashMapSnapshot): string {
+export function bucketsToDot({ buckets }: { buckets: Buckets }): string {
 	if (buckets.length === 0) return "";
 
 	const columns = Math.ceil(Math.sqrt(buckets.length));

@@ -16,15 +16,13 @@ let {
 	error?: string;
 } = $props();
 
-const FONT = "Figtree Variable";
-
 // Esto es necesario para impedir problemas con las animaciones.
 const debounce = $derived(duration / 2);
 
 const darkScheme = new MediaQuery("prefers-color-scheme: dark");
 const foreground = $derived(darkScheme.current ? "#ffffff" : "#0f0f0f");
 const style = $derived(
-	`color="${foreground}", fontcolor="${foreground}", fontname="${FONT}"`,
+	`color="${foreground}", fontcolor="${foreground}", fontname="Arial"`, // y esto para que el texto se overflowee menos
 );
 const dot = $derived(
 	`digraph { bgcolor=transparent; graph [${style}]; node [${style}]; edge [${style}]; ${body}\n}`,
@@ -83,5 +81,9 @@ function render(src: string) {
 
 .graph :global(svg) {
 	display: block;
+}
+
+.graph :global(text) {
+	font-family: "Figtree Variable", sans-serif;
 }
 </style>

@@ -17,8 +17,9 @@ export function bucketsToDot({ buckets }: { buckets: Buckets }): string {
 
 	const columns = Math.ceil(Math.sqrt(buckets.length));
 	const lines = buckets.map((bucket, i) => {
-		const keys = bucket?.join(" ") ?? "";
-		return `b${i} [shape=box, label="${i}${keys === "" ? "" : `\\n${keys}`}"];`;
+		const keys = (bucket ?? []).map((key) => `<TD>${key}</TD>`).join("");
+		const table = `<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><B>${i}</B></TD>${keys}</TR></TABLE>`;
+		return `b${i} [shape=plain, label=<${table}>];`;
 	});
 
 	const rows: number[][] = [];

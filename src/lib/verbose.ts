@@ -14,7 +14,13 @@ export type AvlTree = {
 };
 export type AvlSnapshot = { kind: "avl"; root: AvlTree | null };
 
-export type Snapshot = ListSnapshot | HeapSnapshot | AvlSnapshot;
+export type HashMapSnapshot = { kind: "hashmap"; buckets: (number[] | null)[] };
+
+export type Snapshot =
+	| ListSnapshot
+	| HeapSnapshot
+	| AvlSnapshot
+	| HashMapSnapshot;
 
 export type VerboseOutput = { snapshots: Snapshot[]; semesters: number[][] };
 
@@ -46,6 +52,8 @@ export function structuresAt(snapshots: Snapshot[], step: number): Structures {
 	return structures;
 }
 
+const BUCKET_LINE = /^(null|(-?\d+ )*)$/;
+
 export function parseVerbose(text: string): VerboseOutput {
 	const lines = text.split(/\r?\n/);
 	const snapshots: Snapshot[] = [];
@@ -54,14 +62,25 @@ export function parseVerbose(text: string): VerboseOutput {
 	for (let i = 0; i < lines.length; i++) {
 		switch (lines[i]) {
 			case "Estado del plan (lista):":
+			case "Estado del plan (hash):":
 				snapshots.push(parseList(lines[++i]));
 				break;
 			case "Estado del Heap:":
+			case "Estado del Heap (hash):":
 				snapshots.push(parseHeap(lines[++i]));
 				break;
 			case "Estado del AVL:":
 				snapshots.push(parseAvl(lines[++i]));
 				break;
+			case "Estado del HashMap:": {
+				const buckets: (number[] | null)[] = [];
+				while (i + 1 < lines.length && BUCKET_LINE.test(lines[i + 1])) {
+					const line = lines[++i];
+					buckets.push(line === "null" ? null : tokens(line).map(Number));
+				}
+				snapshots.push({ kind: "hashmap", buckets });
+				break;
+			}
 			case "":
 				break;
 			default:

@@ -35,8 +35,11 @@ import { setPlanResult } from "#lib/planResult.svelte.ts";
 import { parseVerbose } from "#lib/verbose.ts";
 import { goto } from "$app/navigation";
 
+const MAX_PREVIEW_COURSES = 2000;
+
 const courses = editor.courses;
-const body = $derived(toDotBody(courses));
+const previewDisabled = $derived(courses.length > MAX_PREVIEW_COURSES);
+const body = $derived(previewDisabled ? "" : toDotBody(courses));
 let errorMsg = $state("");
 
 let newestUid = $state<string | null>(null);
@@ -110,6 +113,12 @@ function removeCourse(index: number) {
 		{#if body === ""}
 			<div class="empty">
 				<GraduationCap size={96} strokeWidth={1.25} aria-hidden="true" />
+				{#if previewDisabled}
+					<p>
+						La vista previa está desactivada para más de {MAX_PREVIEW_COURSES}
+						materias.
+					</p>
+				{/if}
 			</div>
 		{:else}
 			<Graphviz {body} bind:error={errorMsg} />
@@ -200,9 +209,17 @@ function removeCourse(index: number) {
 .empty {
 	height: 100%;
 	display: flex;
+	flex-direction: column;
 	align-items: center;
 	justify-content: center;
+	gap: 1rem;
+	padding: 1.5rem;
 	color: var(--subtle);
+}
+
+.empty p {
+	margin: 0;
+	text-align: center;
 }
 
 .or {

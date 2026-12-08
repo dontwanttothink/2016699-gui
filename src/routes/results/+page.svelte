@@ -11,7 +11,12 @@ import { openStructuresWindow } from "#lib/structuresWindow.ts";
 import { parseVerbose, withoutRepeats } from "#lib/verbose.ts";
 import { goto } from "$app/navigation";
 
+const MAX_STRUCTURES_SEMESTERS = 15;
+
 const plan = $derived(getPlanResult());
+const structuresTooLarge = $derived(
+	plan !== null && plan.semesters.length > MAX_STRUCTURES_SEMESTERS,
+);
 
 $effect(() => {
 	if (plan === null) goto("/", { replaceState: true });
@@ -39,7 +44,17 @@ async function showStructures(request: PlanRequest) {
 	<main class="results">
 		<header>
 			<button type="button" onclick={() => goto("/")}>Volver</button>
-			<button type="button" onclick={() => showStructures(plan.request)}>
+			<button
+				type="button"
+				class:disabled={structuresTooLarge}
+				aria-disabled={structuresTooLarge}
+				title={structuresTooLarge
+					? `Las estructuras solo se muestran para planes de hasta ${MAX_STRUCTURES_SEMESTERS} semestres.`
+					: undefined}
+				onclick={() => {
+					if (!structuresTooLarge) showStructures(plan.request);
+				}}
+			>
 				<Network size={16} aria-hidden="true" />
 				Ver estructuras
 			</button>
@@ -132,6 +147,11 @@ header {
 	margin: 0;
 	font-size: var(--font-size-sm);
 	color: var(--muted);
+}
+
+.disabled {
+	opacity: 0.4;
+	cursor: default;
 }
 
 .total {

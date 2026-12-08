@@ -26,11 +26,14 @@ import {
 } from "#lib/courseDraft.ts";
 import { editor } from "#lib/editor.svelte.ts";
 import { loadCoursesFile } from "#lib/loadCourses.ts";
+import {
+	type PlanRequest,
+	runPlanner,
+	showPlannerError,
+} from "#lib/planner.ts";
 import { setPlanResult } from "#lib/planResult.svelte.ts";
-import { parseVerbose, withoutRepeats } from "#lib/verbose.ts";
+import { parseVerbose } from "#lib/verbose.ts";
 import { goto } from "$app/navigation";
-
-type PlannerError = { kind: "impossible" | "failed"; message: string };
 
 const courses = editor.courses;
 const body = $derived(toDotBody(courses));
@@ -66,28 +69,24 @@ async function plan() {
 		return;
 	}
 
+	const request: PlanRequest = {
+		input: toPlannerInput(courses),
+		algorithm: editor.algorithm,
+		maxCredits: Number(editor.maxCredits),
+	};
+
 	let output: string;
 	try {
-		output = await invoke<string>("run_planner", {
-			input: toPlannerInput(courses),
-			algorithm: editor.algorithm,
-			maxCredits: Number(editor.maxCredits),
-			verbose: true,
-		});
+		output = await runPlanner(request, false);
 	} catch (error) {
-		const { kind, message: text } = error as PlannerError;
-		await message(text || "Revise las materias.", {
-			title:
-				kind === "impossible" ? "No es posible planear" : "Error al planear",
-			kind: "error",
-		});
+		await showPlannerError(error);
 		return;
 	}
 
-	const { semesters, snapshots } = parseVerbose(output);
+	const { semesters } = parseVerbose(output);
 	setPlanResult({
 		semesters: toPlannedSemesters(semesters, courses),
-		snapshots: withoutRepeats(snapshots),
+		request,
 	});
 	await goto("/results");
 }

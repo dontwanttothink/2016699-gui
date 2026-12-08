@@ -1,8 +1,14 @@
 <script lang="ts">
 import { Network } from "@lucide/svelte";
 import { creditsLabel, type PlannedCourse } from "#lib/courseDraft.ts";
+import {
+	type PlanRequest,
+	runPlanner,
+	showPlannerError,
+} from "#lib/planner.ts";
 import { getPlanResult } from "#lib/planResult.svelte.ts";
 import { openStructuresWindow } from "#lib/structuresWindow.ts";
+import { parseVerbose, withoutRepeats } from "#lib/verbose.ts";
 import { goto } from "$app/navigation";
 
 const plan = $derived(getPlanResult());
@@ -14,16 +20,26 @@ $effect(() => {
 function totalCredits(semester: PlannedCourse[]): number {
 	return semester.reduce((sum, course) => sum + course.credits, 0);
 }
+
+async function showStructures(request: PlanRequest) {
+	let output: string;
+	try {
+		output = await runPlanner(request, true);
+	} catch (error) {
+		await showPlannerError(error);
+		return;
+	}
+
+	const { snapshots } = parseVerbose(output);
+	await openStructuresWindow(withoutRepeats(snapshots));
+}
 </script>
 
 {#if plan}
 	<main class="results">
 		<header>
 			<button type="button" onclick={() => goto("/")}>Volver</button>
-			<button
-				type="button"
-				onclick={() => openStructuresWindow(plan.snapshots)}
-			>
+			<button type="button" onclick={() => showStructures(plan.request)}>
 				<Network size={16} aria-hidden="true" />
 				Ver estructuras
 			</button>

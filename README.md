@@ -14,6 +14,7 @@ Por ejemplo:
 
 ```sh
 cd 2016699
+export GRAALVM_HOME=/ruta/a/graalvm # puede ser necesario
 ./gradlew nativeCompile
 mkdir ../2016699-gui/src-tauri/binaries
 cp app/build/native/nativeCompile/graduation \
@@ -24,6 +25,7 @@ O en Windows PowerShell:
 
 ```powershell
 cd 2016699
+$env:GRAALVM_HOME = "C:\ruta\a\graalvm" # puede ser necesario
 .\gradlew.bat nativeCompile
 $triple = (rustc -vV | Select-String '^host: (.*)').Matches[0].Groups[1].Value
 Copy-Item app\build\native\nativeCompile\graduation.exe `
